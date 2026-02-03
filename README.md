@@ -104,12 +104,18 @@ Frontend runs at **http://localhost:3000**. Open it, upload an audio file; the a
 ### 1. Backend on Render
 
 1. [Render](https://render.com) → **New** → **Web Service**.
-2. Connect your GitHub repo.
+2. Connect your GitHub repo (the repo **root** must contain a folder named `backend`).
 3. **Root Directory:** `backend`
 4. **Build Command:** `pip install -r requirements.txt`
 5. **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
 6. **Environment:** Add the same variables as in `backend/.env` (see table above). **Do not commit real keys.**
 7. Deploy and copy the service URL (e.g. `https://your-app.onrender.com`).
+
+**Optional:** Use the repo’s `render.yaml` (Blueprint): **New** → **Blueprint** and connect the same repo. Render will create the service with `rootDir: backend` and the commands above.
+
+**If you see “Root directory backend does not exist”:**  
+Render expects a folder named `backend` at the **root** of your GitHub repo. Ensure the `backend` folder (with `main.py`, `requirements.txt`, etc.) is committed and pushed. From your repo root, run `git status` and `ls backend`; if `backend` is missing, add and push it:  
+`git add backend && git commit -m "Add backend for Render" && git push`.
 
 ### 2. Frontend on Vercel
 
