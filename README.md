@@ -1,60 +1,142 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# MeetingSense AI | Executive Intelligence
 
-# Run and deploy your AI Studio app
+Upload meeting audio and get an executive summary, action items, and a follow-up email draft—powered by **Azure OpenAI** (transcription via Whisper, analysis via GPT) and an optional **login gate**.
 
-This contains everything you need to run your app locally.
+---
 
-View your app in AI Studio: https://ai.studio/apps/drive/1bUDnkQBAanweUKqLsyD54AHu2oAYOwe7
+## Features
 
-## Run Locally
+- **Audio upload** — Record or upload meeting audio (MP3, WAV, etc.)
+- **Transcription** — Azure Whisper (or Azure OpenAI audio input)
+- **Analysis** — Executive summary, action items with owner/deadline, follow-up email draft
+- **Login (optional)** — Shared-password gate via `VITE_LOGIN_PASSWORD`
+- **Deploy** — Backend on Render, frontend on Vercel
 
-**Prerequisites:**  Node.js 14.18+ (frontend), Python 3.10+ (backend)
+---
 
-### Frontend
-1. `npm install`
-2. Set `VITE_BACKEND_URL` in `.env.local` to your backend URL (e.g. `http://localhost:8000` when running backend locally). The app uses **Azure OpenAI only** (no Google API).
-3. Optional: set `VITE_LOGIN_PASSWORD` in `.env.local` to require a shared password before using the app. If unset, no login page is shown.
-4. `npm run dev`
+## Prerequisites
 
-### Backend (Azure OpenAI)
-1. `cd backend && pip install -r requirements.txt`
-2. Copy `backend/.env.example` to `backend/.env` and set Azure env vars: `AZURE_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_DEPLOYMENT_NAME`, `AZURE_API_VERSION`.
-3. `uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000` (from repo root) or `python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000` from `backend/`.
+- **Frontend:** Node.js 14.18+
+- **Backend:** Python 3.10+
 
-## Deploy: Backend on Render + Frontend on Vercel
+---
 
-Yes, this setup works. Deploy backend first, then frontend, and set the frontend env to point to the backend.
+## Run locally
+
+### 1. Backend
+
+```bash
+cd backend
+pip install -r requirements.txt
+```
+
+Copy `backend/.env.example` to `backend/.env` and set:
+
+| Variable | Description |
+|----------|-------------|
+| `AZURE_GPT_MINI_ENDPOINT` | Azure OpenAI endpoint (e.g. `https://YOUR-RESOURCE.openai.azure.com/`) |
+| `AZURE_GPT_MINI_OPENAI_API_KEY` | Azure OpenAI API key |
+| `AZURE_GPT_MINI_DEPLOYMENT_NAME` | Deployment name (e.g. `gpt-4o-mini`) |
+| `AZURE_GPT_MINI_API_VERSION` | API version (e.g. `2024-12-01-preview`) |
+| `WHISPER_API_URL` | Azure Whisper endpoint for transcription |
+| `WHISPER_API_KEY` | Key for Whisper (can be same as OpenAI key if same resource) |
+
+Start the API:
+
+```bash
+# From backend/
+python main.py
+# or
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Backend runs at **http://localhost:8000**.
+
+### 2. Frontend
+
+```bash
+npm install
+```
+
+Create `.env.local` in the **project root** (same folder as `package.json`):
+
+| Variable | Description |
+|----------|-------------|
+| `VITE_BACKEND_URL` | Backend URL (e.g. `http://localhost:8000`) — **required** for upload/analysis |
+| `VITE_LOGIN_PASSWORD` | Optional. If set, users must enter this password to access the app. |
+
+Then:
+
+```bash
+npm run dev
+```
+
+Frontend runs at **http://localhost:3000**. Open it, upload an audio file; the app will call the backend and show transcript, summary, action items, and email draft.
+
+---
+
+## Project structure
+
+```
+├── backend/                 # FastAPI (Render)
+│   ├── main.py              # API entry, /process
+│   ├── azure_service.py     # Whisper + Azure OpenAI
+│   ├── database.py          # SQLite (optional storage)
+│   ├── requirements.txt
+│   └── .env.example         # Env template (no real keys)
+├── components/              # React UI (Header, Login, FileUploader, etc.)
+├── services/
+│   └── backendApi.ts         # Frontend → backend /process
+├── App.tsx                  # Main app
+├── index.html, index.tsx    # Entry
+├── package.json             # Frontend deps + scripts
+├── vite.config.ts
+└── .env.example             # Frontend env template
+```
+
+- **Frontend** (root): Vite + React; uses `VITE_BACKEND_URL` to call the backend.
+- **Backend** (`backend/`): FastAPI; uses Azure + Whisper env vars. No Google/Gemini.
+
+---
+
+## Deploy: Render (backend) + Vercel (frontend)
 
 ### 1. Backend on Render
 
 1. [Render](https://render.com) → **New** → **Web Service**.
-2. Connect your repo, then set:
-   - **Root Directory:** `backend`
-   - **Runtime:** Python 3
-   - **Build Command:** `pip install -r requirements.txt`
-   - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
-3. **Environment** (add in Render dashboard; do not commit real keys):
-   - `AZURE_GPT_MINI_ENDPOINT` (or `AZURE_ENDPOINT`)
-   - `AZURE_GPT_MINI_OPENAI_API_KEY` (or `AZURE_OPENAI_API_KEY`)
-   - `AZURE_GPT_MINI_DEPLOYMENT_NAME` (or `AZURE_DEPLOYMENT_NAME`)
-   - `AZURE_GPT_MINI_API_VERSION` (or `AZURE_API_VERSION`)
-   - `WHISPER_API_URL` (Azure Whisper endpoint for transcription)
-   - `WHISPER_API_KEY`
-4. Deploy. Copy your service URL (e.g. `https://your-app-name.onrender.com`).
+2. Connect your GitHub repo.
+3. **Root Directory:** `backend`
+4. **Build Command:** `pip install -r requirements.txt`
+5. **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
+6. **Environment:** Add the same variables as in `backend/.env` (see table above). **Do not commit real keys.**
+7. Deploy and copy the service URL (e.g. `https://your-app.onrender.com`).
 
 ### 2. Frontend on Vercel
 
-1. [Vercel](https://vercel.com) → **Add New** → **Project** → import your repo.
-2. **Settings:**
-   - **Root Directory:** leave default (repo root)
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-3. **Environment Variables:** add **`VITE_BACKEND_URL`** = your Render backend URL (e.g. `https://your-app-name.onrender.com`) — no trailing slash. Optional: **`VITE_LOGIN_PASSWORD`** to protect the app with a shared password.
-4. Deploy. After the first deploy, if you add or change env vars, redeploy so the build picks them up.
+1. [Vercel](https://vercel.com) → **Add New** → **Project** → import the same repo.
+2. **Root Directory:** leave default (repo root).
+3. **Build Command:** `npm run build`
+4. **Output Directory:** `dist`
+5. **Environment Variables:**
+   - **`VITE_BACKEND_URL`** = your Render URL (e.g. `https://your-app.onrender.com`) — no trailing slash.
+   - **`VITE_LOGIN_PASSWORD`** (optional) = shared password for the login page.
+6. Deploy. If you change env vars later, **redeploy** so the build picks them up.
 
-### 3. Check it works
+### 3. Verify
 
-- Open the Vercel app URL, upload an audio file. The frontend will call the Render backend; you should get transcript + summary + action items + email.
-- If you see “Backend not configured” or upload fails, confirm `VITE_BACKEND_URL` is set on Vercel and matches the Render URL, then redeploy the frontend.
+- Open the Vercel URL. If `VITE_LOGIN_PASSWORD` is set, you’ll see the login page; otherwise the upload screen.
+- Upload an audio file. You should get transcript, summary, action items, and email. If you see “Backend not configured,” check `VITE_BACKEND_URL` on Vercel and redeploy.
+
+---
+
+## Security notes
+
+- Never commit `.env` or real API keys. Use `.env.example` with placeholders only.
+- Regenerate any key that was ever committed or shared.
+- `VITE_LOGIN_PASSWORD` is a single shared password (no user accounts). For real auth, add a proper backend auth layer.
+
+---
+
+## License
+
+Private / use as needed.
