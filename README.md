@@ -143,6 +143,3 @@ Render expects a folder named `backend` at the **root** of your GitHub repo. Ens
 
 ---
 
-## License
-
-Private / use as needed.
